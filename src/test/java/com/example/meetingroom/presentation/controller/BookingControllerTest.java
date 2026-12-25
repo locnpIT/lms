@@ -1,12 +1,14 @@
 package com.example.meetingroom.presentation.controller;
 
-import com.example.meetingroom.application.usecase.CancelBookingUseCase;
-import com.example.meetingroom.application.usecase.CreateBookingUseCase;
-import com.example.meetingroom.application.usecase.ListBookingsUseCase;
+import com.example.meetingroom.application.usecase.booking.CancelBookingUseCase;
+import com.example.meetingroom.application.usecase.booking.CreateBookingUseCase;
+import com.example.meetingroom.application.usecase.booking.ListBookingsUseCase;
 import com.example.meetingroom.domain.exception.BusinessException;
 import com.example.meetingroom.domain.exception.ErrorCode;
+import com.example.meetingroom.infrastructure.security.CurrentUserConverter;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -20,11 +22,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+/**
+ * Request validation and error format only. Security is covered by SecurityIntegrationTest.
+ */
 @WebMvcTest(BookingController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class BookingControllerTest {
 
     private static final String VALID_BODY = """
-            {"roomId": 1, "title": "Sprint planning", "bookedBy": "An",
+            {"roomId": 1, "title": "Sprint planning",
              "startTime": "2030-01-10T09:00:00", "endTime": "2030-01-10T10:00:00"}
             """;
 
@@ -36,6 +42,9 @@ class BookingControllerTest {
     private CancelBookingUseCase cancelBookingUseCase;
     @MockitoBean
     private ListBookingsUseCase listBookingsUseCase;
+    /** Picked up by the MVC slice because it is a Converter */
+    @MockitoBean
+    private CurrentUserConverter currentUserConverter;
 
     @Test
     void returns400WithFieldErrorsWhenBodyIsInvalid() throws Exception {
@@ -65,7 +74,7 @@ class BookingControllerTest {
 
     @Test
     void returns409WhenRoomIsAlreadyBooked() throws Exception {
-        when(createBookingUseCase.execute(any()))
+        when(createBookingUseCase.execute(any(), any()))
                 .thenThrow(new BusinessException(ErrorCode.BOOKING_TIME_CONFLICT));
 
         mockMvc.perform(post("/api/bookings").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))

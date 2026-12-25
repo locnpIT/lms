@@ -1,13 +1,13 @@
 package com.example.meetingroom.presentation.controller;
 
-import com.example.meetingroom.application.dto.RoomAvailabilityResponse;
-import com.example.meetingroom.application.dto.RoomRequest;
-import com.example.meetingroom.application.dto.RoomResponse;
-import com.example.meetingroom.application.usecase.CheckRoomAvailabilityUseCase;
-import com.example.meetingroom.application.usecase.CreateRoomUseCase;
-import com.example.meetingroom.application.usecase.DeleteRoomUseCase;
-import com.example.meetingroom.application.usecase.ListRoomsUseCase;
-import com.example.meetingroom.application.usecase.UpdateRoomUseCase;
+import com.example.meetingroom.application.dto.room.RoomAvailabilityResponse;
+import com.example.meetingroom.application.dto.room.RoomRequest;
+import com.example.meetingroom.application.dto.room.RoomResponse;
+import com.example.meetingroom.application.usecase.room.CheckRoomAvailabilityUseCase;
+import com.example.meetingroom.application.usecase.room.CreateRoomUseCase;
+import com.example.meetingroom.application.usecase.room.DeleteRoomUseCase;
+import com.example.meetingroom.application.usecase.room.ListRoomsUseCase;
+import com.example.meetingroom.application.usecase.room.UpdateRoomUseCase;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

@@ -1,0 +1,7 @@
+# Loaded on top of the main application.yml
+app:
+  jwt:
+    secret: test-secret-that-is-at-least-32-characters-long
+  admin:
+    email: ""
+    password: ""

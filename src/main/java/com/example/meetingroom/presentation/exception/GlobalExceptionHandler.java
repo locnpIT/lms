@@ -9,6 +9,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -32,6 +34,21 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         log.warn("Business rule rejected the request: code={}", ex.getErrorCode());
         return ResponseEntity.status(toHttpStatus(ex.getErrorCode()))
                 .body(new ApiError(ex.getErrorCode().name(), ex.getMessage()));
+    }
+
+    /** Missing, invalid or expired token */
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ApiError> handleUnauthenticated(AuthenticationException ex) {
+        log.debug("Unauthenticated request", ex);
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
+                .body(new ApiError("UNAUTHORIZED", "Please log in to continue"));
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiError> handleAccessDenied(AccessDeniedException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(new ApiError("FORBIDDEN", "You do not have permission to do this"));
     }
 
     /** DB constraints catch conflicting data that the use case checks missed */
@@ -70,10 +87,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static HttpStatus toHttpStatus(ErrorCode errorCode) {
         return switch (errorCode) {
-            case ROOM_NOT_FOUND, BOOKING_NOT_FOUND -> HttpStatus.NOT_FOUND;
+            case INVALID_CREDENTIALS -> HttpStatus.UNAUTHORIZED;
+            case BOOKING_ACCESS_DENIED -> HttpStatus.FORBIDDEN;
+            case ROOM_NOT_FOUND, BOOKING_NOT_FOUND, USER_NOT_FOUND -> HttpStatus.NOT_FOUND;
             case INVALID_TIME_RANGE, BOOKING_IN_THE_PAST -> HttpStatus.BAD_REQUEST;
             case ROOM_NAME_DUPLICATED, ROOM_HAS_UPCOMING_BOOKINGS,
-                 BOOKING_TIME_CONFLICT, BOOKING_ALREADY_CANCELLED -> HttpStatus.CONFLICT;
+                 BOOKING_TIME_CONFLICT, BOOKING_ALREADY_CANCELLED,
+                 EMAIL_ALREADY_USED, CANNOT_CHANGE_OWN_ROLE -> HttpStatus.CONFLICT;
         };
     }
 }

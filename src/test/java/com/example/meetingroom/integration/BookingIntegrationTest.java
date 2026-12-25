@@ -1,18 +1,22 @@
 package com.example.meetingroom.integration;
 
-import com.example.meetingroom.application.dto.BookingResponse;
-import com.example.meetingroom.application.dto.CreateBookingRequest;
-import com.example.meetingroom.application.dto.RoomRequest;
-import com.example.meetingroom.application.dto.RoomResponse;
-import com.example.meetingroom.application.usecase.CancelBookingUseCase;
-import com.example.meetingroom.application.usecase.CheckRoomAvailabilityUseCase;
-import com.example.meetingroom.application.usecase.CreateBookingUseCase;
-import com.example.meetingroom.application.usecase.CreateRoomUseCase;
-import com.example.meetingroom.application.usecase.DeleteRoomUseCase;
-import com.example.meetingroom.application.usecase.ListBookingsUseCase;
-import com.example.meetingroom.application.usecase.ListRoomsUseCase;
-import com.example.meetingroom.application.usecase.UpdateRoomUseCase;
+import com.example.meetingroom.application.dto.booking.BookingResponse;
+import com.example.meetingroom.application.dto.booking.CreateBookingRequest;
+import com.example.meetingroom.application.dto.room.RoomRequest;
+import com.example.meetingroom.application.dto.room.RoomResponse;
+import com.example.meetingroom.application.dto.user.UserResponse;
+import com.example.meetingroom.application.security.CurrentUser;
+import com.example.meetingroom.application.usecase.booking.CancelBookingUseCase;
+import com.example.meetingroom.application.usecase.booking.CreateBookingUseCase;
+import com.example.meetingroom.application.usecase.booking.ListBookingsUseCase;
+import com.example.meetingroom.application.usecase.room.CheckRoomAvailabilityUseCase;
+import com.example.meetingroom.application.usecase.room.CreateRoomUseCase;
+import com.example.meetingroom.application.usecase.room.DeleteRoomUseCase;
+import com.example.meetingroom.application.usecase.room.ListRoomsUseCase;
+import com.example.meetingroom.application.usecase.room.UpdateRoomUseCase;
+import com.example.meetingroom.application.usecase.user.CreateUserUseCase;
 import com.example.meetingroom.domain.entity.Booking;
+import com.example.meetingroom.domain.entity.Role;
 import com.example.meetingroom.domain.entity.TimeSlot;
 import com.example.meetingroom.domain.exception.BusinessException;
 import com.example.meetingroom.domain.exception.ErrorCode;
@@ -43,7 +47,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * Runs the whole application against a real PostgreSQL. Skipped automatically when Docker is not available.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
+@SpringBootTest
 @Testcontainers(disabledWithoutDocker = true)
 class BookingIntegrationTest {
 
@@ -71,12 +75,17 @@ class BookingIntegrationTest {
     private ListBookingsUseCase listBookings;
     @Autowired
     private BookingRepository bookingRepository;
+    @Autowired
+    private CreateUserUseCase createUser;
 
     private Long roomId;
+    private CurrentUser currentUser;
 
     @BeforeEach
     void setUp() {
         roomId = createRoom.execute(roomRequest(uniqueName())).id();
+        UserResponse user = createUser.execute(uniqueName() + "@example.com", "An", "password123", Role.USER);
+        currentUser = new CurrentUser(user.id(), user.email(), user.fullName(), user.role());
     }
 
     @Test
@@ -138,7 +147,7 @@ class BookingIntegrationTest {
         BookingResponse booking = book(NINE, NINE.plusHours(1));
         assertThat(isAvailable()).isFalse();
 
-        cancelBooking.execute(booking.id());
+        cancelBooking.execute(booking.id(), currentUser);
 
         assertThat(isAvailable()).isTrue();
         book(NINE, NINE.plusHours(1));
@@ -171,7 +180,7 @@ class BookingIntegrationTest {
         BookingResponse booking = book(NINE, NINE.plusHours(1));
         assertFails(() -> deleteRoom.execute(roomId), ErrorCode.ROOM_HAS_UPCOMING_BOOKINGS);
 
-        cancelBooking.execute(booking.id());
+        cancelBooking.execute(booking.id(), currentUser);
         deleteRoom.execute(roomId);
 
         assertThat(listRooms.execute()).extracting(RoomResponse::id).doesNotContain(roomId);
@@ -180,11 +189,13 @@ class BookingIntegrationTest {
     }
 
     private BookingResponse book(LocalDateTime start, LocalDateTime end) {
-        return createBooking.execute(new CreateBookingRequest(roomId, "Sprint planning", "An", start, end));
+        return createBooking.execute(
+                new CreateBookingRequest(roomId, "Sprint planning", start, end), currentUser);
     }
 
     private void saveDirectly(LocalDateTime start, LocalDateTime end) {
-        bookingRepository.save(Booking.create(roomId, "Direct", "An", new TimeSlot(start, end), NINE.minusDays(1)));
+        bookingRepository.save(Booking.create(
+                roomId, currentUser.id(), "Direct", "An", new TimeSlot(start, end), NINE.minusDays(1)));
     }
 
     private boolean isAvailable() {

@@ -17,16 +17,24 @@ public class Booking {
     /** Null until the booking is saved */
     private final Long id;
     private final Long roomId;
+    /** Null for bookings created before user accounts existed */
+    private final Long userId;
     private final String title;
+    /** Name of the user at booking time */
     private final String bookedBy;
     private final TimeSlot timeSlot;
     private BookingStatus status;
 
-    public static Booking create(Long roomId, String title, String bookedBy, TimeSlot timeSlot, LocalDateTime now) {
+    public static Booking create(
+            Long roomId, Long userId, String title, String bookedBy, TimeSlot timeSlot, LocalDateTime now) {
         if (timeSlot.startTime().isBefore(now)) {
             throw new BusinessException(ErrorCode.BOOKING_IN_THE_PAST);
         }
-        return new Booking(null, roomId, title, bookedBy, timeSlot, BookingStatus.CONFIRMED);
+        return new Booking(null, roomId, userId, title, bookedBy, timeSlot, BookingStatus.CONFIRMED);
+    }
+
+    public boolean isOwnedBy(Long otherUserId) {
+        return userId != null && userId.equals(otherUserId);
     }
 
     public void cancel() {
