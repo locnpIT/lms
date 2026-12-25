@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: meeting-room-booking
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:meeting_room}
+    username: ${DB_USERNAME:meeting}
+    password: ${DB_PASSWORD:meeting}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate # Flyway owns the schema, Hibernate only validates it
+  mvc:
+    format:
+      date: iso
+      date-time: iso
+
+server:
+  port: ${SERVER_PORT:8080}
+
+app:
+  # Time zone of the meeting rooms, used to determine "now"
+  time-zone: ${APP_TIME_ZONE:Asia/Ho_Chi_Minh}
